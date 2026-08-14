@@ -112,17 +112,17 @@
             <template slot-scope="{ row }">
               <div class="chain-cell">
                 <div>
-                  <span>网络</span>
-                  <em>{{ row.chainPath || getChainPath(row.resourcePath) || '-' }}</em>
+                  <span>写入链</span>
+                  <em>{{ getSourceChainLabel(row) }}</em>
                 </div>
                 <div>
-                  <span>账本</span>
-                  <el-tooltip :content="row.txHash || '-'" placement="top" effect="light">
-                    <code>{{ row.txHash || '-' }}</code>
+                  <span>写入交易</span>
+                  <el-tooltip :content="getTxHash(row)" placement="top" effect="light">
+                    <code>{{ getTxHash(row) }}</code>
                   </el-tooltip>
                 </div>
                 <div>
-                  <span>Fabric</span>
+                  <span>{{ getVerificationChainLabel(row) }}</span>
                   <el-tooltip :content="getCrossChainTxHash(row)" placement="top" effect="light">
                     <code>{{ getCrossChainTxHash(row) }}</code>
                   </el-tooltip>
@@ -247,7 +247,10 @@ export default {
         { label: '验证状态', tag: this.verifyStatusMeta(record.status) },
         { label: '结果 Hash', value: record.resultHash, tooltip: true, wide: true },
         { label: '可信账本状态', tag: this.ledgerStatusMeta(this.getLedgerStatus(record)) },
-        { label: '交易哈希', value: this.getTxHash(record), tooltip: true, wide: true },
+        { label: '数据写入链', value: this.getSourceChainLabel(record) },
+        { label: '写入交易哈希', value: this.getTxHash(record), tooltip: true, wide: true },
+        { label: '数据验证链', value: this.getVerificationChainLabel(record) },
+        { label: '验证交易哈希', value: this.getCrossChainTxHash(record), tooltip: true, wide: true },
         { label: '创建时间', value: this.formatTime(record.createdAt || record.timestamp) }
       ]
     },
@@ -451,6 +454,29 @@ export default {
     getCrossChainTxHash(record) {
       const chain = record && record.chainVerification
       return record.crossChainTxHash || (chain && chain.txHash) || '-'
+    },
+    getSourceChainLabel(record) {
+      const ledger = record && record.ledger
+      const detail = record && record.detail
+      const value = record && (record.sourceChain || record.chainPath || record.resourcePath) ||
+        ledger && (ledger.sourceChainLabel || ledger.sourceChain || ledger.chainPath || ledger.resourcePath) ||
+        detail && detail.sourceChain
+      return this.formatChainLabel(value, '未标记')
+    },
+    getVerificationChainLabel(record) {
+      const chain = record && record.chainVerification
+      const detail = record && record.detail
+      const value = record && record.verificationChain ||
+        chain && (chain.verificationChainLabel || chain.verificationChain || chain.resourcePath) ||
+        detail && detail.verificationChain
+      return this.formatChainLabel(value, '验证链')
+    },
+    formatChainLabel(value, fallback) {
+      const text = String(value || '').toLowerCase()
+      if (text.includes('bcos3')) return 'FISCO BCOS 3.0'
+      if (text.includes('fabric')) return 'Fabric 1.4'
+      if (text.includes('chainmaker')) return 'ChainMaker'
+      return value || fallback
     },
     getLedgerStatus(record) {
       const ledger = record && record.ledger

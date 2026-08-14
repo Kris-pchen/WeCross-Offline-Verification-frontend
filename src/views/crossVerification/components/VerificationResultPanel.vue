@@ -126,8 +126,8 @@ export default {
     statusRows() {
       return [
         { label: '验证状态', tag: this.result ? this.verifyStatus : null },
-        { label: '账本同步', tag: this.result ? this.ledgerStatus : null },
-        { label: 'Fabric 验证', tag: this.result ? this.getChainVerificationStatus() : null }
+        { label: this.getLedgerLabel(), tag: this.result ? this.ledgerStatus : null },
+        { label: this.getChainVerificationLabel(), tag: this.result ? this.getChainVerificationStatus() : null }
       ]
     },
     valueRows() {
@@ -137,8 +137,8 @@ export default {
       const rows = [
         ...this.extraRows(),
         { label: '结果 Hash', value: this.getResultHash() },
-        { label: '交易哈希', value: this.getTxHash() },
-        { label: 'Fabric 跨链交易哈希', value: this.getChainVerificationTxHash() }
+        { label: `${this.getLedgerLabel()}交易哈希`, value: this.getTxHash() },
+        { label: `${this.getChainVerificationLabel()}交易哈希`, value: this.getChainVerificationTxHash() }
       ]
       return rows
     },
@@ -162,7 +162,7 @@ export default {
       const commonRows = [
         { label: '结果 Hash', value: '' },
         { label: '交易哈希', value: '' },
-        { label: 'Fabric 跨链交易哈希', value: '' }
+        { label: '跨链验证交易哈希', value: '' }
       ]
       if (this.verifyType === 'zkp') {
         return [
@@ -300,6 +300,16 @@ export default {
         (ledger && (ledger.txHash || ledger.transactionHash)) ||
         ''
     },
+    getLedgerLabel() {
+      const ledger = this.result && this.result.ledger
+      const chainName = ledger && (ledger.sourceChainLabel || ledger.sourceChain)
+      const labels = {
+        bcos3: 'FISCO BCOS 3.0',
+        fabric: 'Fabric 1.4',
+        chainmaker: 'ChainMaker'
+      }
+      return chainName ? `${labels[chainName] || chainName} 写入` : '账本同步'
+    },
     getChainVerificationStatus() {
       const chain = this.result && this.result.chainVerification
       const status = chain && chain.status ? chain.status : 'DISABLED'
@@ -317,6 +327,16 @@ export default {
         return Object.assign({}, current, { text: '未验证' })
       }
       return current
+    },
+    getChainVerificationLabel() {
+      const chain = this.result && this.result.chainVerification
+      const chainName = chain && (chain.verificationChainLabel || chain.verificationChain)
+      const labels = {
+        bcos3: 'FISCO BCOS 3.0',
+        fabric: 'Fabric 1.4',
+        chainmaker: 'ChainMaker'
+      }
+      return chainName ? `${labels[chainName] || chainName} 验证` : '目标链验证'
     },
     getChainVerificationTxHash() {
       const chain = this.result && this.result.chainVerification
